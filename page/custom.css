@@ -1,8 +1,8 @@
 .iframe3d {
-  height: 768px;
+  height: 85vh;
   width: 100%;
-  align: "center";
   border: 0px;
+  display: block;
 }
 
 .pretty .card {
