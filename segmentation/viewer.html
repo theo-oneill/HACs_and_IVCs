@@ -82,7 +82,7 @@
   <!-- Header -->
   <div class="mb-4">
     <h4 class="fw-semibold mb-1">Perch Dust Map Viewer</h4>
-    <p class="text-secondary small mb-0">Each panel shows the integrated dust map, the cloud component, and the non-cloud component.</p>
+    <p class="text-secondary small mb-0">Each panel shows the integrated dust map, the cloud component, and the non-cloud component.<span id="preload-status" class="ms-2 fst-italic"></span></p>
   </div>
 
   <!-- Draw selector -->
@@ -240,6 +240,31 @@
   // ── Init ──────────────────────────────────────────────────────────────────
 
   render();
+
+  // ── Background preload so subsequent clicks are instant ──────────────────
+  (function () {
+    const keys = Object.keys(IMAGES);
+    const total = keys.length;
+    let loaded = 0;
+    const statusEl = document.getElementById('preload-status');
+    function update() {
+      if (!statusEl) return;
+      if (loaded >= total) {
+        statusEl.textContent = '';
+      } else {
+        statusEl.textContent = '· caching ' + loaded + '/' + total + '…';
+      }
+    }
+    update();
+    keys.forEach(function (k) {
+      const im = new Image();
+      im.onload = im.onerror = function () {
+        loaded++;
+        update();
+      };
+      im.src = IMAGES[k];
+    });
+  })();
 })();
 </script>
 </body>
