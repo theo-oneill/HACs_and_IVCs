@@ -235,6 +235,7 @@
       designation +
       `<div>l = ${fmt(info.l, 2)}°, &nbsp; b = ${fmt(info.b, 2)}°</div>` +
       `<div>d = ${fmt(info.d, 0)} pc, &nbsp; z = ${fmt(info.z, 0)} pc</div>` +
+      `<div>R<sub>eq</sub> = ${fmt(info.radius, 1)} pc, &nbsp; M = ${info.mass != null ? Number(info.mass).toLocaleString(undefined, {maximumFractionDigits: 0}) : "—"} M<sub>&#9737;</sub></div>` +
       `<div>v<sub>LSR</sub> = ${fmt(info.vLSR)} km/s${(info.vMin != null && info.vMax != null) ? ` &nbsp; (${fmt(info.vMin)} km/s &ndash; ${fmt(info.vMax)} km/s)` : ""}</div>` +
       `<div>v<sub>dev</sub> = ${fmt(info.vDev)} km/s</div>` +
       ndrawsLine;
