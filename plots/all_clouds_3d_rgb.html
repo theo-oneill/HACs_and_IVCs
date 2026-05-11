@@ -610,6 +610,10 @@ async function main() {
   controls.rotateSpeed        = 0.7;
   controls.screenSpacePanning = true;  // pan in screen plane, not world-XZ ground plane
 
+  // Expose for headless screenshot tooling (set camera position from outside).
+  window.__camera = camera;
+  window.__controls = controls;
+
   // ── 3-D texture from RGBA uint8 volume
   // Three.js expects data in (width × height × depth) with width=NX varying
   // fastest in memory — this matches our (nz, ny, nx, 4) C-order array.
