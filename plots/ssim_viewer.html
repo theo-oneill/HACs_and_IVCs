@@ -82,7 +82,7 @@
   <!-- Header -->
   <div class="mb-4">
     <h4 class="fw-semibold mb-1">SSIM Viewer</h4>
-    <p class="text-secondary small mb-0">Per-draw dust–HI morphological matching for the named IVCs of O'Neill et al. (2026).</p>
+    <p class="text-secondary small mb-0">Per-draw dust–HI morphological matching for the named IVCs of O'Neill et al. (2026).<span id="preload-status" class="ms-2 fst-italic"></span></p>
   </div>
 
   <!-- Cluster selector -->
@@ -255,6 +255,59 @@
     syncDrawUI();
     render();
   });
+
+  // ── Arrow-key navigation (left/right cycles draws within the current cluster,
+  //    up/down cycles clusters). Skips keys when focus is on a form control.
+  document.addEventListener('keydown', function (e) {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const draws = DRAWS_BY_CLUS[clus];
+      const idx   = draws.indexOf(draw);
+      const step  = (e.key === 'ArrowRight') ? 1 : -1;
+      draw = draws[(idx + step + draws.length) % draws.length];
+      syncDrawUI();
+      render();
+      e.preventDefault();
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const clusList = Object.keys(DRAWS_BY_CLUS).map(Number);
+      const idx      = clusList.indexOf(clus);
+      const step     = (e.key === 'ArrowDown') ? 1 : -1;
+      clus = clusList[(idx + step + clusList.length) % clusList.length];
+      draw = DRAWS_BY_CLUS[clus][0];
+      const clusRadio = document.getElementById('clus' + clus);
+      if (clusRadio) clusRadio.checked = true;
+      buildDrawButtons();
+      syncDrawUI();
+      render();
+      e.preventDefault();
+    }
+  });
+
+  // ── Background preload so subsequent clicks/key-presses are instant ──────
+  (function () {
+    const keys = Object.keys(IMAGES);
+    const total = keys.length;
+    let loaded = 0;
+    const statusEl = document.getElementById('preload-status');
+    function update() {
+      if (!statusEl) return;
+      if (loaded >= total) {
+        statusEl.textContent = '';
+      } else {
+        statusEl.textContent = '· caching ' + loaded + '/' + total + '…';
+      }
+    }
+    update();
+    keys.forEach(function (k) {
+      const im = new Image();
+      im.onload = im.onerror = function () {
+        loaded++;
+        update();
+      };
+      im.src = IMAGES[k];
+    });
+  })();
 
   // ── Init ──────────────────────────────────────────────────────────────────
 
