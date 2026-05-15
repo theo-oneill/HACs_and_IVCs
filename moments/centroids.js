@@ -229,9 +229,13 @@
     }
     const tags = tagBits.length ? tagBits.join(" · ") + "<br>" : "";
     const designation = info.designation ? `<div style="color:#8b949e">${info.designation}</div>` : "";
+    const names = (info.names && info.names.length)
+      ? `<div style="color:#79c0ff;white-space:normal;max-width:320px">${info.names.join(", ")}</div>`
+      : "";
     const ndrawsLine = info.n_draws != null ? `<div>N<sub>draws</sub> = ${info.n_draws}</div>` : "";
     tooltip.innerHTML =
       `<div><b>Cloud ${info.id}</b> &nbsp; ${tags}</div>` +
+      names +
       designation +
       `<div>l = ${fmt(info.l, 2)}°, &nbsp; b = ${fmt(info.b, 2)}°</div>` +
       `<div>d = ${fmt(info.d, 0)} pc, &nbsp; z = ${fmt(info.z, 0)} pc</div>` +
