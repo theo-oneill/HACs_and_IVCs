@@ -286,6 +286,14 @@
       circ.setAttribute("fill", isHL ? hlFill : "rgba(0,0,0,0)");
       tooltip.style.display = "none";
     });
+    circ.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (!highlightInput) return;
+      // Click the already-highlighted cloud to clear; otherwise highlight it.
+      const next = (highlightId === info.id) ? "" : String(info.id);
+      highlightInput.value = next;
+      highlightInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     svgLayer.appendChild(circ);
   }
 
