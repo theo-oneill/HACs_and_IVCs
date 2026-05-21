@@ -51,13 +51,17 @@
       <div class="section-label">Cloud information</div>
       <div class="d-flex align-items-center gap-3 flex-wrap">
         <div class="btn-group" role="group">
-          <input type="checkbox" class="btn-check" id="centroid-toggle" autocomplete="off" checked>
-          <label class="btn btn-outline-info ext-btn" for="centroid-toggle" id="centroid-toggle-label">Show Cloud Information</label>
+          <input type="checkbox" class="btn-check" id="centroid-toggle" autocomplete="off" checked disabled>
+          <label class="btn btn-outline-info ext-btn disabled" for="centroid-toggle" id="centroid-toggle-label" style="opacity:0.6;cursor:wait">Show Cloud Information</label>
         </div>
         <div class="d-flex align-items-center gap-2">
           <label for="centroid-highlight" class="small text-secondary mb-0">Highlight Cloud #</label>
-          <input id="centroid-highlight" type="number" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 100px" placeholder="ID" min="0" autocomplete="off">
+          <input id="centroid-highlight" type="number" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 100px" placeholder="ID" min="0" autocomplete="off" disabled>
           <span id="centroid-highlight-warn" class="small" style="color:#ff5d73;display:none"></span>
+        </div>
+        <div id="centroid-loading" class="d-flex align-items-center gap-2 small text-secondary">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width:0.9rem;height:0.9rem"></span>
+          <span>Loading cloud information…</span>
         </div>
       </div>
     `;
@@ -379,19 +383,42 @@
     });
   }
 
+  function clearLoading() {
+    const node = document.getElementById("centroid-loading");
+    if (node) node.style.display = "none";
+    if (toggleCb)    toggleCb.disabled    = false;
+    if (highlightInput) highlightInput.disabled = false;
+    if (toggleLabel) {
+      toggleLabel.classList.remove("disabled");
+      toggleLabel.style.opacity = "";
+      toggleLabel.style.cursor  = "";
+    }
+  }
+
+  function showLoadingError(msg) {
+    const node = document.getElementById("centroid-loading");
+    if (!node) return;
+    node.innerHTML = `<span style="color:#ff5d73">Cloud information failed to load (${msg})</span>`;
+  }
+
   // ── Boot ──────────────────────────────────────────────────────────────
   function boot() {
+    // Inject UI up front in a disabled "loading" state so the user sees
+    // immediate feedback while the (~2 MB) centroids.json is downloading.
+    injectOverlay();
+    injectToggle();
     fetch(CENTROIDS_URL)
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(data => {
         centroidsData = data;
-        injectOverlay();
-        injectToggle();
+        clearLoading();
         watchImage();
         refreshRgbLockout();
+        renderMarkers();
       })
       .catch(err => {
         console.warn("[centroids] disabled (could not load centroids.json):", err);
+        showLoadingError(err);
       });
   }
 
