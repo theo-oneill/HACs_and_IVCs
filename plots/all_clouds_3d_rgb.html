@@ -185,17 +185,17 @@ input[type=range] { width: 100%; accent-color: #e8b86d; cursor: pointer; }
 
     <div class="ctrl">
       <div class="ctrl-label">
-        <span>Shadow</span><span class="ctrl-val" id="v-sh">20.0</span>
+        <span>Shadow</span><span class="ctrl-val" id="v-sh">10.0</span>
       </div>
       <input type="range" id="sl-sh" min="0" max="20" step="0.5"
-             value="20.0">
+             value="10.0">
     </div>
 
     <div class="ctrl">
       <div class="ctrl-label">
-        <span>Step quality</span><span class="ctrl-val" id="v-st">300</span>
+        <span>Step quality</span><span class="ctrl-val" id="v-st">150</span>
       </div>
-      <input type="range" id="sl-st" min="64" max="600" step="16" value="300">
+      <input type="range" id="sl-st" min="50" max="600" step="25" value="150">
     </div>
 
     <div class="ctrl">
@@ -1156,8 +1156,8 @@ async function main() {
       'sl-op':   12.0,
       'sl-sf':   0.00,
       'sl-br':   3.00,
-      'sl-sh':   20.0,
-      'sl-st':   300,
+      'sl-sh':   10.0,
+      'sl-st':   150,
       'sl-bg':   0,
       'sl-vmin': -40.0000,
       'sl-vmax':  40.0000,
