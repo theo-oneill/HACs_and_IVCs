@@ -29,12 +29,14 @@
 
   // ── State ──────────────────────────────────────────────────────────────
   let centroidsData = null;     // parsed JSON
-  let overlayEnabled = false;   // toggle state
+  let overlayEnabled = true;    // toggle state (default ON)
   let svgLayer = null;
   let tooltip  = null;
   let lastSrc  = "";
   let toggleCb = null;
   let toggleLabel = null;
+  let highlightId = null;       // cloud id currently highlighted via input
+  let highlightInput = null;
 
   // ── DOM injection ──────────────────────────────────────────────────────
   function injectToggle() {
@@ -47,9 +49,16 @@
     row.className = "mb-4";
     row.innerHTML = `
       <div class="section-label">Cloud information</div>
-      <div class="btn-group" role="group">
-        <input type="checkbox" class="btn-check" id="centroid-toggle" autocomplete="off">
-        <label class="btn btn-outline-info ext-btn" for="centroid-toggle" id="centroid-toggle-label">Show Cloud Information</label>
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div class="btn-group" role="group">
+          <input type="checkbox" class="btn-check" id="centroid-toggle" autocomplete="off" checked>
+          <label class="btn btn-outline-info ext-btn" for="centroid-toggle" id="centroid-toggle-label">Show Cloud Information</label>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="centroid-highlight" class="small text-secondary mb-0">Highlight Cloud #</label>
+          <input id="centroid-highlight" type="number" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 100px" placeholder="ID" min="0" autocomplete="off">
+          <span id="centroid-highlight-warn" class="small" style="color:#ff5d73;display:none"></span>
+        </div>
       </div>
     `;
     container.insertBefore(row, projRow.nextSibling);
@@ -60,6 +69,25 @@
       overlayEnabled = e.target.checked;
       svgLayer.style.display = overlayEnabled ? "" : "none";
       if (overlayEnabled) renderMarkers();
+    });
+
+    highlightInput = document.getElementById("centroid-highlight");
+    highlightInput.addEventListener("input", function (e) {
+      const raw = e.target.value.trim();
+      if (raw === "") {
+        highlightId = null;
+      } else {
+        const n = Number(raw);
+        highlightId = Number.isFinite(n) ? n : null;
+      }
+      // Auto-enable overlay so the highlight is visible.
+      if (highlightId != null && !overlayEnabled && !toggleCb.disabled) {
+        toggleCb.checked = true;
+        overlayEnabled = true;
+        svgLayer.style.display = "";
+      }
+      renderMarkers();
+      updateHighlightWarning();
     });
     return toggleCb;
   }
@@ -76,7 +104,7 @@
       width: "100%", height: "100%",
       pointerEvents: "none",
       transformOrigin: "0 0",
-      display: "none",
+      display: overlayEnabled ? "" : "none",
     });
     stage.appendChild(svgLayer);
 
@@ -134,8 +162,39 @@
     }
   }
 
+  // ── Highlight-id membership check ─────────────────────────────────────
+  const SUBSET_LABEL = {
+    all_matched: "All Matched",
+    HACs: "HACs",
+    IVCs: "IVCs",
+    fail_matched: "Failed to Match",
+  };
+  function updateHighlightWarning() {
+    const warn = document.getElementById("centroid-highlight-warn");
+    if (!warn) return;
+    if (highlightId == null || !centroidsData) {
+      warn.style.display = "none";
+      return;
+    }
+    const { subset, proj } = getActiveState();
+    const projData = centroidsData[subset]?.[proj];
+    let found = false;
+    if (projData) {
+      for (const c of projData.clouds) {
+        if (c.id === highlightId) { found = true; break; }
+      }
+    }
+    if (found) {
+      warn.style.display = "none";
+    } else {
+      warn.textContent = `Cloud ${highlightId} not in ${SUBSET_LABEL[subset] || subset}`;
+      warn.style.display = "";
+    }
+  }
+
   // ── Marker rendering ──────────────────────────────────────────────────
   function renderMarkers() {
+    updateHighlightWarning();
     if (!svgLayer || !centroidsData || !overlayEnabled) return;
     while (svgLayer.firstChild) svgLayer.removeChild(svgLayer.firstChild);
 
@@ -189,24 +248,42 @@
 
   function addMarker(px, py, info, stroke, fillHover) {
     const ns = "http://www.w3.org/2000/svg";
+    const isHL = (highlightId != null && info.id === highlightId);
+    const hlStroke = "#ff5d73";
+    const hlFill   = "rgba(255, 93, 115, 0.45)";
+
+    // Outer ring on highlighted markers, so they pop on any background.
+    if (isHL) {
+      const ring = document.createElementNS(ns, "circle");
+      ring.setAttribute("cx", px);
+      ring.setAttribute("cy", py);
+      ring.setAttribute("r", 14);
+      ring.setAttribute("fill", "none");
+      ring.setAttribute("stroke", hlStroke);
+      ring.setAttribute("stroke-width", 2);
+      ring.setAttribute("stroke-opacity", "0.9");
+      ring.style.pointerEvents = "none";
+      svgLayer.appendChild(ring);
+    }
+
     const circ = document.createElementNS(ns, "circle");
     circ.setAttribute("cx", px);
     circ.setAttribute("cy", py);
-    circ.setAttribute("r", 4);
-    circ.setAttribute("fill", "rgba(0,0,0,0)");
-    circ.setAttribute("stroke", stroke);
-    circ.setAttribute("stroke-width", 1.2);
+    circ.setAttribute("r", isHL ? 7 : 4);
+    circ.setAttribute("fill", isHL ? hlFill : "rgba(0,0,0,0)");
+    circ.setAttribute("stroke", isHL ? hlStroke : stroke);
+    circ.setAttribute("stroke-width", isHL ? 2 : 1.2);
     circ.style.pointerEvents = "auto";
     circ.style.cursor = "pointer";
     circ.addEventListener("mouseenter", function (e) {
-      circ.setAttribute("fill", fillHover);
+      circ.setAttribute("fill", isHL ? hlFill : fillHover);
       showTooltip(e, info);
     });
     circ.addEventListener("mousemove", function (e) {
       moveTooltip(e);
     });
     circ.addEventListener("mouseleave", function () {
-      circ.setAttribute("fill", "rgba(0,0,0,0)");
+      circ.setAttribute("fill", isHL ? hlFill : "rgba(0,0,0,0)");
       tooltip.style.display = "none";
     });
     svgLayer.appendChild(circ);
