@@ -215,6 +215,12 @@
     // overlap the image and scale marker coords from source PNG pixels
     // to displayed pixels.
     const imgRect = img.getBoundingClientRect();
+    // Layout may still be settling (e.g. just after fetch resolves on
+    // first paint).  Retry on the next frame instead of rendering at 0px.
+    if (imgRect.width === 0 || imgRect.height === 0) {
+      requestAnimationFrame(renderMarkers);
+      return;
+    }
     const stage   = document.getElementById("zoom-stage");
     const stageRect = stage.getBoundingClientRect();
     svgLayer.setAttribute("width",  imgRect.width);
@@ -414,7 +420,15 @@
         clearLoading();
         watchImage();
         refreshRgbLockout();
-        renderMarkers();
+        // First render: if the image is still loading, wait for its
+        // load event; otherwise schedule on the next frame so layout
+        // has a chance to settle before we read getBoundingClientRect.
+        const img = document.getElementById("main-image");
+        if (img && (!img.complete || !img.naturalWidth)) {
+          img.addEventListener("load", () => requestAnimationFrame(renderMarkers), { once: true });
+        } else {
+          requestAnimationFrame(renderMarkers);
+        }
       })
       .catch(err => {
         console.warn("[centroids] disabled (could not load centroids.json):", err);
